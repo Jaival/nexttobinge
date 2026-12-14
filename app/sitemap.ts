@@ -54,7 +54,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/browse/movies",
     "/browse/series",
     "/browse/anime",
-    "/tonight",
     "/collections",
     "/privacy",
     "/terms",
