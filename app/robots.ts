@@ -21,6 +21,10 @@ import { absoluteUrl } from "@/lib/seo";
 // through every movie at a steady 2 requests a second: 27K requests in four
 // hours, each an uncached page render. It obeys robots.txt, so it is asked to
 // stay out entirely. OAI-SearchBot (ChatGPT search results) is not blocked.
+//
+// Reflectionbot (Reflection AI's training crawler) did the same in December 2026:
+// 99% of all requests, about 22K a day at its peak. A Vercel firewall rule also
+// denies it everywhere except /robots.txt, so it can still read this.
 const BROWSE_FILTER_PARAMS = ["sort", "genre", "year", "rating", "format"];
 
 export default function robots(): MetadataRoute.Robots {
@@ -42,7 +46,7 @@ export default function robots(): MetadataRoute.Robots {
           ...BROWSE_FILTER_PARAMS.flatMap((p) => [`/browse/*?${p}=`, `/browse/*&${p}=`]),
         ],
       },
-      { userAgent: "GPTBot", disallow: "/" },
+      { userAgent: ["GPTBot", "Reflectionbot"], disallow: "/" },
     ],
     sitemap: absoluteUrl("/sitemap.xml"),
   };
