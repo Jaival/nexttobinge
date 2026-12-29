@@ -15,7 +15,13 @@ export async function createTestDb() {
   await migrate(db, { migrationsFolder: "lib/db/migrations" });
   return {
     db,
-    /** Empties every table between tests. */
-    reset: () => db.execute(sql`TRUNCATE episode_progress, watchlist_items, watchlists, users CASCADE`),
+    /**
+     * Empties every table between tests. Awaits the query itself: Drizzle's
+     * queries only run when awaited, and `beforeEach(reset)` in Bun 1.3 doesn't
+     * await something that isn't a real Promise.
+     */
+    reset: async () => {
+      await db.execute(sql`TRUNCATE episode_progress, watchlist_items, watchlists, users CASCADE`);
+    },
   };
 }
