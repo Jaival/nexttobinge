@@ -14,8 +14,12 @@ import { UpNext } from "@/components/up-next";
 import { getTrendingMovies, getTrendingTV } from "@/lib/tmdb";
 import { getTrendingAnime } from "@/lib/anilist";
 import { animeToCard, movieToCard, tvToCard } from "@/lib/media-cards";
+import { duringBuild } from "@/lib/upstream";
 import { JsonLd } from "@/components/json-ld";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
+
+// Fills a row that was missing at build time (see duringBuild).
+export const revalidate = 3600;
 
 // Canonical lives here, not in the root layout, which every page inherits.
 export const metadata: Metadata = {
@@ -45,17 +49,12 @@ const HERO_LINKS = [
 ];
 
 export default async function HomePage() {
-  const [moviesData, seriesData, animeData] = await Promise.all([
-    getTrendingMovies(),
-    getTrendingTV(),
-    getTrendingAnime(1, 12),
+  const [movies, series, anime] = await Promise.all([
+    getTrendingMovies().then((d) => d.results.slice(0, 12).map(movieToCard)).catch(duringBuild([])),
+    getTrendingTV().then((d) => d.results.slice(0, 12).map(tvToCard)).catch(duringBuild([])),
+    getTrendingAnime(1, 12).then((d) => d.media.slice(0, 12).map(animeToCard)).catch(duringBuild([])),
   ]);
-
-  const allItems = {
-    movies: moviesData.results.slice(0, 12).map(movieToCard),
-    series: seriesData.results.slice(0, 12).map(tvToCard),
-    anime: animeData.media.slice(0, 12).map(animeToCard),
-  };
+  const rows = { movies, series, anime };
 
   return (
     <div className="flex flex-col gap-14">
@@ -92,7 +91,7 @@ export default async function HomePage() {
 
       <Recommendations />
 
-      {SECTIONS.map(({ id, title, href }) => (
+      {SECTIONS.filter(({ id }) => rows[id].length > 0).map(({ id, title, href }) => (
         <section key={id} className="flex flex-col gap-4">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="text-section">{title}</h2>
@@ -104,7 +103,7 @@ export default async function HomePage() {
               <ArrowRightIcon className="size-3.5" />
             </Link>
           </div>
-          <MediaGrid items={allItems[id]} />
+          <MediaGrid items={rows[id]} />
         </section>
       ))}
     </div>

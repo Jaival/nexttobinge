@@ -1,4 +1,5 @@
 import { env } from "@/env";
+import { UpstreamError } from "@/lib/upstream";
 
 const BASE_URL = "https://api.themoviedb.org/3";
 export const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
@@ -18,7 +19,7 @@ async function tmdbFetch<T>(path: string, params: Record<string, string> = {}): 
   else url.searchParams.set("api_key", env.TMDB_API_KEY);
 
   const res = await fetch(url.toString(), { headers, next: { revalidate: 3600 } });
-  if (!res.ok) throw new Error(`TMDB error: ${res.status}`);
+  if (!res.ok) throw new UpstreamError("TMDB", res.status);
   return res.json() as Promise<T>;
 }
 

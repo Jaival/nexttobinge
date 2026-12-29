@@ -14,3 +14,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export function isUuid(value: string) {
   return UUID.test(value)
 }
+
+/**
+ * The id in a /media/... URL, or null if no title could have it. TMDB and
+ * AniList ids are 32-bit integers, and AniList answers anything else with a
+ * 400, which would otherwise look like an outage instead of a 404.
+ */
+export function parseMediaId(value: string): number | null {
+  if (!/^\d{1,10}$/.test(value)) return null
+  const id = Number(value)
+  return id > 0 && id <= 2147483647 ? id : null
+}

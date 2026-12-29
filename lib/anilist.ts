@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { UpstreamError } from "@/lib/upstream";
 
 const ANILIST_URL = "https://graphql.anilist.co";
 
@@ -9,7 +10,7 @@ async function anilistFetch<T>(query: string, variables: Record<string, unknown>
     body: JSON.stringify({ query, variables }),
     next: { revalidate: 3600 },
   });
-  if (!res.ok) throw new Error(`AniList error: ${res.status}`);
+  if (!res.ok) throw new UpstreamError("AniList", res.status);
   const json = (await res.json()) as { data: T };
   return json.data;
 }

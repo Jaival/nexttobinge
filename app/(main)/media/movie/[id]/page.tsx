@@ -15,6 +15,8 @@ import {
   pickTrailer,
 } from "@/lib/tmdb";
 import { absoluteUrl, mediaMetadata } from "@/lib/seo";
+import { nullIfNotFound } from "@/lib/upstream";
+import { parseMediaId } from "@/lib/utils";
 import type { MediaCardItem } from "@/components/media-card";
 
 interface PageProps {
@@ -34,8 +36,8 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const movieId = Number((await params).id);
-  const movie = isNaN(movieId) ? null : await getMovieDetails(movieId).catch(() => null);
+  const movieId = parseMediaId((await params).id);
+  const movie = movieId === null ? null : await getMovieDetails(movieId).catch(nullIfNotFound);
   if (!movie) return {};
 
   return mediaMetadata({
@@ -50,11 +52,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function MovieDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const movieId = Number(id);
-  if (isNaN(movieId)) notFound();
+  const movieId = parseMediaId(id);
+  if (movieId === null) notFound();
 
   const [movie, credits, similar] = await Promise.all([
-    getMovieDetails(movieId).catch(() => null),
+    getMovieDetails(movieId).catch(nullIfNotFound),
     getMovieCredits(movieId).catch(() => ({ cast: [] })),
     getSimilarMovies(movieId).catch(() => ({ results: [] })),
   ]);

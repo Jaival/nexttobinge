@@ -16,6 +16,8 @@ import {
   pickTrailer,
 } from "@/lib/tmdb";
 import { absoluteUrl, mediaMetadata } from "@/lib/seo";
+import { nullIfNotFound } from "@/lib/upstream";
+import { parseMediaId } from "@/lib/utils";
 import { tvGuide } from "@/lib/progress";
 import type { MediaCardItem } from "@/components/media-card";
 
@@ -35,8 +37,8 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const tvId = Number((await params).id);
-  const show = isNaN(tvId) ? null : await getTVDetails(tvId).catch(() => null);
+  const tvId = parseMediaId((await params).id);
+  const show = tvId === null ? null : await getTVDetails(tvId).catch(nullIfNotFound);
   if (!show) return {};
 
   return mediaMetadata({
@@ -51,11 +53,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function TVDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const tvId = Number(id);
-  if (isNaN(tvId)) notFound();
+  const tvId = parseMediaId(id);
+  if (tvId === null) notFound();
 
   const [show, credits, similar] = await Promise.all([
-    getTVDetails(tvId).catch(() => null),
+    getTVDetails(tvId).catch(nullIfNotFound),
     getTVCredits(tvId).catch(() => ({ cast: [] })),
     getSimilarTV(tvId).catch(() => ({ results: [] })),
   ]);
