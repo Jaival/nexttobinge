@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, boolean, integer, pgEnum, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, boolean, integer, pgEnum, index, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const mediaTypeEnum = pgEnum("media_type", ["movie", "tv", "anime"]);
 export const watchStatusEnum = pgEnum("watch_status", ["plan", "watching", "watched"]);
@@ -29,7 +29,10 @@ export const watchlists = pgTable("watchlists", {
   isPublic: boolean("is_public").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (t) => [
+  // Every signed-in page and write looks up "this user's lists".
+  index("watchlists_user_id_idx").on(t.userId),
+]);
 
 export const watchlistItems = pgTable("watchlist_items", {
   id: uuid("id").primaryKey().defaultRandom(),
