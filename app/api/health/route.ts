@@ -28,7 +28,9 @@ export async function GET() {
     await Promise.race([db.execute(sql`select 1`), timeout]);
     const dbLatencyMs = Math.round(performance.now() - started);
     return Response.json({ status: "ok", db: "ok", dbLatencyMs, commit }, { headers });
-  } catch {
+  } catch (error) {
+    // The reason goes to the server logs; the response only says that it failed.
+    console.error("Health check failed:", error);
     // 503 tells the monitor (and any load balancer) this instance can't serve.
     // No error details: this endpoint is public.
     return Response.json(
