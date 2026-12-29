@@ -17,6 +17,14 @@ export function signIn(userId: string | null) {
 }
 
 mock.module("@/lib/db", () => ({ db }));
+
+/** What the code sees as env vars. The same values everywhere, whatever .env holds. */
+export const env = {
+  CLERK_WEBHOOK_SECRET: `whsec_${btoa("a test signing secret")}`,
+  TMDB_API_KEY: "test-key",
+};
+mock.module("@/env", () => ({ env }));
+
 // The rest of Clerk's server module (createRouteMatcher, used by
 // route-access.test.ts) stays real.
 const clerkServer = await import("@clerk/nextjs/server");

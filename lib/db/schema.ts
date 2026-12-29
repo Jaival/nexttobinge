@@ -6,7 +6,10 @@ export const watchStatusEnum = pgEnum("watch_status", ["plan", "watching", "watc
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   clerkId: text("clerk_id").notNull().unique(),
-  email: text("email").notNull().unique(),
+  // Null for accounts without one (e.g. phone sign-up). Not unique: Clerk already
+  // guarantees that, and webhooks can arrive out of order, so a new account may
+  // show up here before the deleted one that had the same address is gone.
+  email: text("email"),
   name: text("name"),
   imageUrl: text("image_url"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
