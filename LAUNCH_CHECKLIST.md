@@ -61,6 +61,10 @@ Project → Settings → Environment Variables. **Production** and **Preview** e
 
 - [ ] Settings → Secrets and variables → Actions: add the **secret** `TMDB_API_KEY` and the **variable** `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (the *development* key: CI only builds).
 - [ ] Also add the same `TMDB_API_KEY` under **Dependabot** secrets. Dependabot PRs can't read Actions secrets, so without it their CI builds fail.
+- [ ] **Browser smoke test** (`.github/workflows/e2e.yml`, skipped until this is done). It writes to the preview database, so give Preview its own database first (section 3).
+  - Clerk **development** instance → Users → create a user, e.g. `e2e+clerk_test@example.com`.
+  - Vercel → Settings → Deployment Protection → Protection Bypass for Automation: create a secret.
+  - GitHub Actions: add the secrets `CLERK_DEV_SECRET_KEY` and `VERCEL_AUTOMATION_BYPASS_SECRET`, then the variable `E2E_CLERK_USER_EMAIL` with that user's email.
 - [ ] Settings → Branches → protect `main`: require a PR, and require the `Lint and typecheck`, `Test` and `Build` checks.
 
 ## 6. Sentry
