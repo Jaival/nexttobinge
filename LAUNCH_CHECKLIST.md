@@ -44,7 +44,7 @@ Project → Settings → Environment Variables. **Production** and **Preview** e
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk **production** key | Clerk **development** key |
 | `CLERK_SECRET_KEY` | Clerk production | Clerk development |
 | `CLERK_WEBHOOK_SECRET` | production webhook's secret | development webhook's secret |
-| `TMDB_API_KEY` | ✓ | ✓ |
+| `TMDB_API_KEY` | TMDB's **API Read Access Token** (the long one, starts with `eyJ`) | same |
 | `SITE_URL` | `https://<your-domain>` | leave unset |
 | `GOOGLE_SITE_VERIFICATION` | only if you verify Search Console with the HTML tag | – |
 | `NEXT_PUBLIC_SENTRY_DSN` | from section 6 | same |
