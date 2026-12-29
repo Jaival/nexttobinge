@@ -9,6 +9,7 @@ import { MediaGrid } from "@/components/media-grid";
 import { PageHeader } from "@/components/page-header";
 import { COLLECTIONS, getCollection, getCollectionItems } from "@/lib/collections";
 import { absoluteUrl, SITE_NAME } from "@/lib/seo";
+import { duringBuild } from "@/lib/upstream";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -16,8 +17,10 @@ interface PageProps {
 
 // Every collection is known at build time, so each page is prerendered to
 // static HTML and served straight from the CDN. It's regenerated in the
-// background at most once an hour (the revalidate on the TMDB/AniList
-// fetches), which is ISR: static speed, data that doesn't go stale.
+// background at most once an hour, which is ISR: static speed, data that
+// doesn't go stale. That also fills a list that was missing at build time.
+export const revalidate = 3600;
+
 export function generateStaticParams() {
   return COLLECTIONS.map((c) => ({ slug: c.slug }));
 }
@@ -48,7 +51,7 @@ export default async function CollectionPage({ params }: PageProps) {
   const collection = getCollection((await params).slug);
   if (!collection) notFound();
 
-  const items = await getCollectionItems(collection);
+  const items = await getCollectionItems(collection).catch(duringBuild([]));
 
   // An ordered list Google can read as one: position, then the title's page.
   const jsonLd = {
@@ -79,7 +82,11 @@ export default async function CollectionPage({ params }: PageProps) {
         <PageHeader title={collection.title} description={collection.description} />
       </div>
 
-      <MediaGrid items={items} />
+      {items.length > 0 ? (
+        <MediaGrid items={items} />
+      ) : (
+        <p className="text-sm text-muted-foreground">These titles didn&rsquo;t load. Check back in an hour.</p>
+      )}
 
       {/* Internal links: help visitors keep browsing, and help crawlers find
           every collection from any one of them. */}

@@ -9,6 +9,8 @@ import { MediaHero, DetailSection, PersonRail } from "@/components/media-detail"
 import { MediaGrid } from "@/components/media-grid";
 import { getAnimeDetails, getAnimeTitle, getAnimeDescription } from "@/lib/anilist";
 import { absoluteUrl, mediaMetadata } from "@/lib/seo";
+import { nullIfNotFound } from "@/lib/upstream";
+import { parseMediaId } from "@/lib/utils";
 import { animeGuide } from "@/lib/progress";
 import type { MediaCardItem } from "@/components/media-card";
 
@@ -27,8 +29,8 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const animeId = Number((await params).id);
-  const anime = isNaN(animeId) ? null : await getAnimeDetails(animeId).catch(() => null);
+  const animeId = parseMediaId((await params).id);
+  const anime = animeId === null ? null : await getAnimeDetails(animeId).catch(nullIfNotFound);
   if (!anime) return {};
 
   return mediaMetadata({
@@ -43,10 +45,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function AnimeDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const animeId = Number(id);
-  if (isNaN(animeId)) notFound();
+  const animeId = parseMediaId(id);
+  if (animeId === null) notFound();
 
-  const anime = await getAnimeDetails(animeId).catch(() => null);
+  const anime = await getAnimeDetails(animeId).catch(nullIfNotFound);
   if (!anime) notFound();
 
   const title = getAnimeTitle(anime);

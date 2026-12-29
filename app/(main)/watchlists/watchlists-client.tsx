@@ -17,6 +17,7 @@ import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { toast } from "sonner";
+import { MAX_NAME_LENGTH } from "@/lib/watchlist-rules";
 import type { Watchlist } from "@/lib/db/schema";
 
 interface WatchlistWithCount extends Omit<Watchlist, "userId" | "updatedAt"> {
@@ -53,7 +54,11 @@ export function WatchlistsClient({ initialWatchlists }: WatchlistsClientProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const { message } = await res.json().catch(() => ({}));
+        toast.error(message ?? "Failed to create watchlist");
+        return;
+      }
       const created = await res.json();
       setWatchlists((prev) => [{ ...created, itemCount: 0, posters: [] }, ...prev]);
       setFormName("");
@@ -226,6 +231,7 @@ export function WatchlistsClient({ initialWatchlists }: WatchlistsClientProps) {
               placeholder="e.g. Weekend binges"
               value={formName}
               onChange={(e) => setFormName(e.target.value)}
+              maxLength={MAX_NAME_LENGTH}
               className="flex-1"
               enterKeyHint="done"
               autoFocus
@@ -255,6 +261,7 @@ export function WatchlistsClient({ initialWatchlists }: WatchlistsClientProps) {
               placeholder="New name"
               value={formName}
               onChange={(e) => setFormName(e.target.value)}
+              maxLength={MAX_NAME_LENGTH}
               className="flex-1"
               enterKeyHint="done"
               autoFocus

@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, boolean, integer, pgEnum, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, boolean, integer, pgEnum, index, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const mediaTypeEnum = pgEnum("media_type", ["movie", "tv", "anime"]);
 export const watchStatusEnum = pgEnum("watch_status", ["plan", "watching", "watched"]);
@@ -6,7 +6,10 @@ export const watchStatusEnum = pgEnum("watch_status", ["plan", "watching", "watc
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   clerkId: text("clerk_id").notNull().unique(),
-  email: text("email").notNull().unique(),
+  // Null for accounts without one (e.g. phone sign-up). Not unique: Clerk already
+  // guarantees that, and webhooks can arrive out of order, so a new account may
+  // show up here before the deleted one that had the same address is gone.
+  email: text("email"),
   name: text("name"),
   imageUrl: text("image_url"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -26,7 +29,10 @@ export const watchlists = pgTable("watchlists", {
   isPublic: boolean("is_public").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (t) => [
+  // Every signed-in page and write looks up "this user's lists".
+  index("watchlists_user_id_idx").on(t.userId),
+]);
 
 export const watchlistItems = pgTable("watchlist_items", {
   id: uuid("id").primaryKey().defaultRandom(),

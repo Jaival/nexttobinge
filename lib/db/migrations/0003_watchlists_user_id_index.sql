@@ -1,0 +1,1 @@
+CREATE INDEX "watchlists_user_id_idx" ON "watchlists" USING btree ("user_id");

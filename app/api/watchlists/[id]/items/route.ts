@@ -7,6 +7,7 @@ import { z } from "zod";
 import { isUuid } from "@/lib/utils";
 import { isPosterUrl } from "@/lib/guest-watchlist-rules";
 import { refreshPublicList } from "@/lib/public-lists";
+import { hasRoomForItem, tooManyItems } from "@/lib/watchlist-writes";
 
 // What the "add to watchlist" dialog sends. Validated because a public list
 // shows these fields to strangers, and its preview image fetches the poster
@@ -57,15 +58,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!parsed.success) return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   const body = parsed.data;
 
-  const existing = await db.query.watchlistItems.findFirst({
-    where: and(
-      eq(watchlistItems.watchlistId, id),
-      eq(watchlistItems.mediaId, body.mediaId),
-      eq(watchlistItems.mediaType, body.mediaType)
-    ),
-  });
-  if (existing) return NextResponse.json({ error: "already_exists" }, { status: 409 });
+  if (!(await hasRoomForItem(id))) return tooManyItems();
 
+  // The unique index decides whether the title is already here. Looking first
+  // and inserting after would let two fast clicks both pass the look.
   const [item] = await db
     .insert(watchlistItems)
     .values({
@@ -78,7 +74,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       rating: body.rating ?? null,
       status: "plan",
     })
+    .onConflictDoNothing()
     .returning();
+  if (!item) return NextResponse.json({ error: "already_exists" }, { status: 409 });
 
   refreshPublicList(id);
   return NextResponse.json(item, { status: 201 });

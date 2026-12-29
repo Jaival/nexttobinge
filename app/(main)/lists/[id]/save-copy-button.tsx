@@ -48,7 +48,11 @@ export function SaveCopyButton({ listId }: { listId: string }) {
     setPending(true);
     try {
       const res = await fetch(`/api/watchlists/${listId}/copy`, { method: "POST" });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const { message } = await res.json().catch(() => ({}));
+        toast.error(message ?? "Couldn't save a copy");
+        return;
+      }
       const copy: { id: string; name: string } = await res.json();
       setCopyId(copy.id);
       track("List copied", {});

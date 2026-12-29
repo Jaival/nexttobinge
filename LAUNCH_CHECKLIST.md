@@ -12,7 +12,7 @@ Where a step has more detail elsewhere, the link points to it. [ROADMAP.md](ROAD
 
 - [ ] **Read the terms** at `app/(main)/terms/page.tsx` and change anything you don't agree with. They are plain-language and not legal advice. Get them reviewed if you ever charge, run ads, or target one country's consumers.
 - [ ] **Read the privacy policy** at `app/(main)/privacy/page.tsx` against what you've actually turned on (Sentry, Analytics). If you add a service, add it there too.
-- [ ] **Set a private contact address.** `CONTACT_URL` in `lib/seo.ts` points to public GitHub issues, so privacy requests filed there are public. Use an email (`mailto:`) or a form.
+- [ ] **Move the contact address to your domain.** `CONTACT_URL` in `lib/seo.ts` is a personal email, in a public repository and on public pages. Once you own the domain, set up an address there and change that one line.
 - [ ] **Pick and buy the domain.** Many steps below need it.
 
 ## 2. Clerk: production instance
@@ -44,13 +44,14 @@ Project → Settings → Environment Variables. **Production** and **Preview** e
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk **production** key | Clerk **development** key |
 | `CLERK_SECRET_KEY` | Clerk production | Clerk development |
 | `CLERK_WEBHOOK_SECRET` | production webhook's secret | development webhook's secret |
-| `TMDB_API_KEY` | ✓ | ✓ |
+| `TMDB_API_KEY` | TMDB's **API Read Access Token** (the long one, starts with `eyJ`) | same |
 | `SITE_URL` | `https://<your-domain>` | leave unset |
 | `GOOGLE_SITE_VERIFICATION` | only if you verify Search Console with the HTML tag | – |
 | `NEXT_PUBLIC_SENTRY_DSN` | from section 6 | same |
 | `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | from section 6 | same |
 
 - [ ] Set every variable above.
+- [ ] **Firewall:** Firewall → Configure → New Rule. If *Request Path* starts with `/api/` and does not start with `/api/webhooks/`, then *Rate Limit* by IP address, 100 requests per 60 seconds, answering 429. Start with the *Log* action for a day to check that no real visitor hits it. The API caps how much one account can store; this caps how fast anyone can call it.
 - [ ] **Domains:** add your domain and set the DNS records Vercel shows.
 - [ ] **Analytics** and **Speed Insights:** turn both on (each is its own tab).
 - [ ] **Node.js version** stays **24.x**. `@types/node` is pinned to 24 to match; if you change one, change the other.
@@ -60,6 +61,10 @@ Project → Settings → Environment Variables. **Production** and **Preview** e
 
 - [ ] Settings → Secrets and variables → Actions: add the **secret** `TMDB_API_KEY` and the **variable** `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (the *development* key: CI only builds).
 - [ ] Also add the same `TMDB_API_KEY` under **Dependabot** secrets. Dependabot PRs can't read Actions secrets, so without it their CI builds fail.
+- [ ] **Browser smoke test** (`.github/workflows/e2e.yml`, skipped until this is done). It writes to the preview database, so give Preview its own database first (section 3).
+  - Clerk **development** instance → Users → create a user, e.g. `e2e+clerk_test@example.com`.
+  - Vercel → Settings → Deployment Protection → Protection Bypass for Automation: create a secret.
+  - GitHub Actions: add the secrets `CLERK_DEV_SECRET_KEY` and `VERCEL_AUTOMATION_BYPASS_SECRET`, then the variable `E2E_CLERK_USER_EMAIL` with that user's email.
 - [ ] Settings → Branches → protect `main`: require a PR, and require the `Lint and typecheck`, `Test` and `Build` checks.
 
 ## 6. Sentry

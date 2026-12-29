@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { COLLECTIONS, getCollectionItems } from "@/lib/collections";
+import { duringBuild } from "@/lib/upstream";
 
 export const metadata: Metadata = {
   title: "Collections",
@@ -11,16 +12,19 @@ export const metadata: Metadata = {
   alternates: { canonical: "/collections" },
 };
 
+// Fills in posters that were missing at build time (see duringBuild).
+export const revalidate = 3600;
+
 const PREVIEW_COUNT = 4;
 
 export default async function CollectionsPage() {
   // Same requests as the collection pages themselves, so they share one
-  // cache entry each. A failing source costs a card its posters, nothing more.
+  // cache entry each.
   const previews = await Promise.all(
     COLLECTIONS.map((c) =>
       getCollectionItems(c)
         .then((items) => items.flatMap((item) => item.posterUrl ?? []).slice(0, PREVIEW_COUNT))
-        .catch(() => [])
+        .catch(duringBuild([]))
     )
   );
 

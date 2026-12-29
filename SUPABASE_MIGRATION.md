@@ -144,7 +144,7 @@ SELECT * FROM users ORDER BY created_at DESC LIMIT 10;
 CREATE TABLE "users" (
   "id"         uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "clerk_id"   text NOT NULL UNIQUE,   -- Clerk's user ID (e.g. user_2abc...)
-  "email"      text NOT NULL UNIQUE,
+  "email"      text,                   -- null for accounts without one
   "name"       text,
   "image_url"  text,
   "created_at" timestamp DEFAULT now() NOT NULL,
@@ -163,7 +163,7 @@ The `clerk_id` is the bridge between Clerk sessions (used in API routes via `aut
 - Reads the `svix-*` headers Clerk attaches to every webhook request.
 - Verifies the signature with `svix` using `CLERK_WEBHOOK_SECRET` — rejects anything that doesn't pass.
 - Routes the verified event to the correct DB operation:
-  - `user.created` → `INSERT INTO users`
+  - `user.created` → `INSERT INTO users`, ignored if the user is already there (Clerk retries deliveries)
   - `user.updated` → `UPDATE users SET ... WHERE clerk_id = ?`
   - `user.deleted` → `DELETE FROM users WHERE clerk_id = ?`
 - The route is excluded from Clerk's auth proxy (listed as a public route in `proxy.ts`) so Clerk itself can reach it without a session token.

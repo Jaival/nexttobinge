@@ -7,11 +7,11 @@ import { eq } from "drizzle-orm";
 import { env } from "@/env";
 import { expirePublicList } from "@/lib/public-lists";
 
-function getPrimaryEmail(data: UserJSON): string {
+function getPrimaryEmail(data: UserJSON): string | null {
   const primary = data.email_addresses.find(
     (e) => e.id === data.primary_email_address_id,
   );
-  return primary?.email_address ?? data.email_addresses[0]?.email_address ?? "";
+  return primary?.email_address ?? data.email_addresses[0]?.email_address ?? null;
 }
 
 function getFullName(data: UserJSON): string | null {
@@ -31,12 +31,18 @@ export async function POST(req: NextRequest) {
 
   if (event.type === "user.created") {
     const { data } = event;
-    await db.insert(users).values({
-      clerkId: data.id,
-      email: getPrimaryEmail(data),
-      name: getFullName(data),
-      imageUrl: data.image_url,
-    });
+    // Clerk delivers at least once, so the same event can arrive again. The
+    // row that's already there wins: a late retry carries older data than any
+    // user.updated handled since.
+    await db
+      .insert(users)
+      .values({
+        clerkId: data.id,
+        email: getPrimaryEmail(data),
+        name: getFullName(data),
+        imageUrl: data.image_url,
+      })
+      .onConflictDoNothing({ target: users.clerkId });
   }
 
   if (event.type === "user.updated") {

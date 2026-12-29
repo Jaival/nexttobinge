@@ -1,20 +1,25 @@
 import { env } from "@/env";
+import { UpstreamError } from "@/lib/upstream";
 
 const BASE_URL = "https://api.themoviedb.org/3";
 export const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
 
-function tmdbUrl(path: string, params: Record<string, string> = {}) {
+async function tmdbFetch<T>(path: string, params: Record<string, string> = {}): Promise<T> {
   const url = new URL(`${BASE_URL}${path}`);
-  url.searchParams.set("api_key", env.TMDB_API_KEY);
   for (const [key, value] of Object.entries(params)) {
     url.searchParams.set(key, value);
   }
-  return url.toString();
-}
 
-async function tmdbFetch<T>(path: string, params: Record<string, string> = {}): Promise<T> {
-  const res = await fetch(tmdbUrl(path, params), { next: { revalidate: 3600 } });
-  if (!res.ok) throw new Error(`TMDB error: ${res.status}`);
+  // TMDB issues two credentials. The "API Read Access Token" (a JWT, so it
+  // starts with "eyJ") goes in a header. The older API key only works in the
+  // URL, where it can end up in logs, error messages and tracing spans. Use the
+  // token; the key still works, so a deploy doesn't depend on swapping it first.
+  const headers = new Headers();
+  if (env.TMDB_API_KEY.startsWith("eyJ")) headers.set("Authorization", `Bearer ${env.TMDB_API_KEY}`);
+  else url.searchParams.set("api_key", env.TMDB_API_KEY);
+
+  const res = await fetch(url.toString(), { headers, next: { revalidate: 3600 } });
+  if (!res.ok) throw new UpstreamError("TMDB", res.status);
   return res.json() as Promise<T>;
 }
 

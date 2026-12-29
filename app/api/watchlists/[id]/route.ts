@@ -6,13 +6,14 @@ import { watchlists } from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
 import { isUuid } from "@/lib/utils";
 import { expirePublicList, refreshPublicList } from "@/lib/public-lists";
+import { descriptionSchema, nameSchema } from "@/lib/watchlist-writes";
 
 // Every field is optional so one endpoint handles rename and share. Only the
 // fields actually sent are written: a rename must not wipe the description.
 const updateSchema = z
   .object({
-    name: z.string().trim().min(1).max(100),
-    description: z.string().trim().max(500).nullable(),
+    name: nameSchema,
+    description: descriptionSchema,
     isPublic: z.boolean(),
   })
   .partial()

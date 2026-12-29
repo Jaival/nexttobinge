@@ -4,6 +4,7 @@ import { and, asc, eq, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { watchlists, watchlistItems } from "@/lib/db/schema";
 import { isUuid } from "@/lib/utils";
+import { hasRoomForList, tooManyLists } from "@/lib/watchlist-writes";
 
 /**
  * "Save a copy" on a shared list: creates a new list for the signed-in user
@@ -28,6 +29,8 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     ),
   });
   if (!source) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  if (!(await hasRoomForList(userId))) return tooManyLists();
 
   const copy = await db.transaction(async (tx) => {
     const [created] = await tx

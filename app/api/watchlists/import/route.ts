@@ -5,9 +5,14 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { watchlists, watchlistItems } from "@/lib/db/schema";
 import { GUEST_LIMIT, isPosterUrl } from "@/lib/guest-watchlist-rules";
+import { MAX_ITEMS } from "@/lib/watchlist-rules";
+import { hasRoomForList, tooManyItems, tooManyLists } from "@/lib/watchlist-writes";
 
 // Where a visitor's guest list lands after they sign in. Found by name, so
 // every import for a user fills the same list instead of creating a new one.
+// Known gap: if the user renames that list, their next import starts a second
+// "My watchlist". Nothing is lost, and it takes signing out, saving titles as
+// a guest and signing back in to get there. Fixing it would need a flag column.
 const IMPORT_LIST_NAME = "My watchlist";
 
 // The body comes from localStorage, which the visitor can edit. Validate the
@@ -38,6 +43,9 @@ const importSchema = z.object({
  *   can't both create "My watchlist".
  * - ON CONFLICT DO NOTHING (backed by the watchlist_items_media_unique index)
  *   skips titles that are already in the list.
+ *
+ * At a limit it answers 409 and saves nothing. The browser only clears its
+ * list on success, so the titles stay there.
  */
 export async function POST(req: Request) {
   const { userId } = await auth();
@@ -46,13 +54,14 @@ export async function POST(req: Request) {
   const parsed = importSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid body" }, { status: 400 });
 
-  const result = await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     // Released automatically when the transaction ends.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`import:${userId}`}))`);
 
     let list = await tx.query.watchlists.findFirst({
       where: and(eq(watchlists.userId, userId), eq(watchlists.name, IMPORT_LIST_NAME)),
     });
+    if (!list && !(await hasRoomForList(userId, tx))) return tooManyLists();
     list ??= (
       await tx
         .insert(watchlists)
@@ -73,7 +82,11 @@ export async function POST(req: Request) {
       seen.add(key);
       return true;
     });
-    if (fresh.length === 0) return { watchlistId: list.id, name: list.name, imported: 0 };
+    if (fresh.length === 0) {
+      return NextResponse.json({ watchlistId: list.id, name: list.name, imported: 0 });
+    }
+
+    if (existing.length + fresh.length > MAX_ITEMS) return tooManyItems();
 
     const inserted = await tx
       .insert(watchlistItems)
@@ -91,8 +104,6 @@ export async function POST(req: Request) {
       .onConflictDoNothing()
       .returning({ id: watchlistItems.id });
 
-    return { watchlistId: list.id, name: list.name, imported: inserted.length };
+    return NextResponse.json({ watchlistId: list.id, name: list.name, imported: inserted.length });
   });
-
-  return NextResponse.json(result);
 }
