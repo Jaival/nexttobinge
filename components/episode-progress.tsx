@@ -109,7 +109,12 @@ export function EpisodeProgress({ type, id, title, posterUrl, guide }: EpisodePr
             body: JSON.stringify({ ...target, title, posterUrl }),
           })
         : await fetch(`/api/progress/${type}/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        setWatched(previous);
+        // At a limit the server says why (see lib/watchlist-writes.ts).
+        const { message } = await res.json().catch(() => ({}));
+        toast.error(message ?? "Couldn't save your progress");
+      }
     } catch {
       setWatched(previous);
       toast.error("Couldn't save your progress");

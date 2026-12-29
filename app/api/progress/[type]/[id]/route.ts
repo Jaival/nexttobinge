@@ -5,6 +5,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { episodeProgress } from "@/lib/db/schema";
 import { isPosterUrl } from "@/lib/guest-watchlist-rules";
+import { MAX_SHOWS } from "@/lib/watchlist-rules";
+import { tooManyShows } from "@/lib/watchlist-writes";
 
 type Params = { params: Promise<{ type: string; id: string }> };
 
@@ -65,8 +67,7 @@ export async function PUT(req: Request, { params }: Params) {
   const season = target.type === "anime" ? 1 : body.season;
 
   // PUT sets the progress to a value rather than adding to it, so a retried
-  // or double-clicked request lands in the same state. The upsert makes that
-  // true under concurrency too: two first-time requests can't both insert.
+  // or double-clicked request lands in the same state.
   const values = {
     season,
     episode: body.episode,
@@ -74,6 +75,21 @@ export async function PUT(req: Request, { params }: Params) {
     posterUrl: body.posterUrl ?? null,
     updatedAt: new Date(),
   };
+  const saved = (row: typeof values) =>
+    NextResponse.json({ progress: { season: row.season, episode: row.episode } });
+
+  // Update first: a show that's already tracked can move on whatever the limit says.
+  const [updated] = await db
+    .update(episodeProgress)
+    .set(values)
+    .where(ownRow(userId, target))
+    .returning();
+  if (updated) return saved(updated);
+
+  const shows = await db.$count(episodeProgress, eq(episodeProgress.userId, userId));
+  if (shows >= MAX_SHOWS) return tooManyShows();
+
+  // An upsert, because two first-time requests can both get here.
   const [row] = await db
     .insert(episodeProgress)
     .values({ userId, mediaType: target.type, mediaId: target.id, ...values })
@@ -82,8 +98,7 @@ export async function PUT(req: Request, { params }: Params) {
       set: values,
     })
     .returning();
-
-  return NextResponse.json({ progress: { season: row.season, episode: row.episode } });
+  return saved(row);
 }
 
 export async function DELETE(_req: Request, { params }: Params) {

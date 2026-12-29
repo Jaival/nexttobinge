@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { episodeProgress } from "@/lib/db/schema";
+import { MAX_SHOWS } from "@/lib/watchlist-rules";
 import { ctx, db, request, reset, signIn } from "./app-harness";
 
 // "Up next" asks TMDB/AniList how each show is laid out. Every show here has
@@ -89,6 +90,29 @@ describe("signed in", () => {
     ]);
     expect(responses.map((r) => r.status)).toEqual([400, 400, 400]);
   });
+});
+
+test("past the show limit, tracked shows still move on but new ones are refused", async () => {
+  signIn(ME);
+  await db.insert(episodeProgress).values(
+    // One over: the limit is soft, so concurrent requests can overshoot it.
+    Array.from({ length: MAX_SHOWS + 1 }, (_, i) => ({
+      userId: ME,
+      mediaType: "tv" as const,
+      mediaId: String(i + 1),
+      title: `Show ${i + 1}`,
+      season: 1,
+      episode: 1,
+    }))
+  );
+  expect((await put(BODY, { type: "tv", id: "1" })).status).toBe(200);
+
+  const refused = await put(BODY, { type: "tv", id: String(MAX_SHOWS + 2) });
+  expect(refused.status).toBe(409);
+  expect((await refused.json()).error).toBe("limit_reached");
+
+  signIn(SOMEONE_ELSE);
+  expect((await put(BODY)).status).toBe(200);
 });
 
 describe("someone else's progress", () => {

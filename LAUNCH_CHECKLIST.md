@@ -51,6 +51,7 @@ Project → Settings → Environment Variables. **Production** and **Preview** e
 | `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | from section 6 | same |
 
 - [ ] Set every variable above.
+- [ ] **Firewall:** Firewall → Configure → New Rule. If *Request Path* starts with `/api/` and does not start with `/api/webhooks/`, then *Rate Limit* by IP address, 100 requests per 60 seconds, answering 429. Start with the *Log* action for a day to check that no real visitor hits it. The API caps how much one account can store; this caps how fast anyone can call it.
 - [ ] **Domains:** add your domain and set the DNS records Vercel shows.
 - [ ] **Analytics** and **Speed Insights:** turn both on (each is its own tab).
 - [ ] **Node.js version** stays **24.x**. `@types/node` is pinned to 24 to match; if you change one, change the other.

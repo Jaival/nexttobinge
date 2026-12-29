@@ -32,6 +32,13 @@ export function GuestWatchlistSync() {
       body: JSON.stringify({ items: sent }),
     })
       .then(async (res) => {
+        if (res.status === 409) {
+          // At a limit (see lib/watchlist-writes.ts). The titles stay in this
+          // browser and the next page load tries again.
+          const { message }: { message: string } = await res.json();
+          toast.error(`Your saved titles are still in this browser only. ${message}`);
+          return;
+        }
         if (!res.ok) throw new Error(`Import failed: ${res.status}`);
         const { name, imported }: { name: string; imported: number } = await res.json();
         // Only what was sent: anything saved while the request was running

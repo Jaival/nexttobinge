@@ -18,6 +18,7 @@ import type { MediaCardItem } from "@/components/media-card";
 import type { Watchlist } from "@/lib/db/schema";
 import { addGuestItem } from "@/lib/guest-watchlist";
 import { GUEST_LIMIT } from "@/lib/guest-watchlist-rules";
+import { MAX_NAME_LENGTH } from "@/lib/watchlist-rules";
 import { track } from "@/lib/analytics";
 
 interface WatchlistDialogProps {
@@ -99,7 +100,11 @@ export function WatchlistDialog({ item, open, onOpenChange }: WatchlistDialogPro
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        const { message } = await res.json().catch(() => ({}));
+        toast.error(message ?? "Failed to create watchlist");
+        return;
+      }
       const created: Watchlist = await res.json();
       setWatchlists((prev) => [...(prev ?? []), created]);
       setNewName("");
@@ -133,7 +138,8 @@ export function WatchlistDialog({ item, open, onOpenChange }: WatchlistDialogPro
           toast.info("Already in this watchlist");
           return;
         }
-        throw new Error();
+        toast.error(err.message ?? "Failed to add to watchlist");
+        return;
       }
       track("Title saved", { as: "account", type: item.type });
       const wl = watchlists?.find((w) => w.id === watchlistId);
@@ -194,6 +200,7 @@ export function WatchlistDialog({ item, open, onOpenChange }: WatchlistDialogPro
           <form onSubmit={handleCreate} className="flex gap-2">
             <Input
               placeholder="New watchlist name…"
+              maxLength={MAX_NAME_LENGTH}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               className="flex-1"
