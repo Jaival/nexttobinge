@@ -12,7 +12,7 @@ Where a step has more detail elsewhere, the link points to it. [ROADMAP.md](ROAD
 
 - [ ] **Read the terms** at `app/(main)/terms/page.tsx` and change anything you don't agree with. They are plain-language and not legal advice. Get them reviewed if you ever charge, run ads, or target one country's consumers.
 - [ ] **Read the privacy policy** at `app/(main)/privacy/page.tsx` against what you've actually turned on (Sentry, Analytics). If you add a service, add it there too.
-- [ ] **Set a private contact address.** `CONTACT_URL` in `lib/seo.ts` points to public GitHub issues, so privacy requests filed there are public. Use an email (`mailto:`) or a form.
+- [ ] **Move the contact address to your domain.** `CONTACT_URL` in `lib/seo.ts` is a personal email, in a public repository and on public pages. Once you own the domain, set up an address there and change that one line.
 - [ ] **Pick and buy the domain.** Many steps below need it.
 
 ## 2. Clerk: production instance
