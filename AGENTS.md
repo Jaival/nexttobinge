@@ -14,3 +14,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Typecheck: `bun run typecheck`
 - Test: `bun test`
 - Build: `bun run build`
+
+## Database
+
+Migrations use Drizzle, not the Supabase CLI or MCP server, whatever the `supabase` skill says. Edit `lib/db/schema.ts`, then run `bun run db:generate`. `bun run db:migrate` changes the database in `DATABASE_URL`, so ask before you run it.
